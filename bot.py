@@ -5,7 +5,6 @@ import sqlite3
 import logging
 import telebot
 from telebot import types
-from flask import Flask, request
 
 # ============================================================
 # CONFIGURATION
@@ -33,7 +32,7 @@ VIP_PRICES = {
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 
 bot = telebot.TeleBot(TOKEN)
-app = Flask(__name__)
+
 
 states = {}
 chats = {}
@@ -917,27 +916,6 @@ def messages(message):
         try: bot.copy_message(chat_id=partner, from_chat_id=uid, message_id=message.message_id)
         except Exception: send(uid, "Не удалось отправить сообщение.")
 
-# ============================================================
-# FLASK WEBHOOK (ДЛЯ RENDER)
-# ============================================================
-
-@app.route('/' + TOKEN, methods=['POST'])
-def getMessage():
-    json_string = request.get_data().decode('utf-8')
-    update = telebot.types.Update.de_json(json_string)
-    bot.process_new_updates([update])
-    return "!", 200
-
-@app.route("/")
-def webhook():
-    # Render автоматически выдает переменную RENDER_EXTERNAL_URL (ваш адрес сайта)
-    render_url = os.environ.get('RENDER_EXTERNAL_URL')
-    if render_url:
-        bot.remove_webhook()
-        bot.set_webhook(url=f"{render_url}/{TOKEN}")
-        return "Webhook установлен!", 200
-    return "Сервер работает локально. Для установки вебхука нужен RENDER_EXTERNAL_URL.", 200
-
-# Для локального запуска (на Render используется gunicorn)
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=int(os.environ.get('PORT', 5000)))
+    print("Бот запущен в режиме Polling!")
+    bot.infinity_polling(skip_pending=True, timeout=30, long_polling_timeout=30)
